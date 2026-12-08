@@ -1,28 +1,48 @@
 #!/usr/bin/env python3
-"""One-Shot TypeScript Prompt Formula — writes the reusable prompt to entry.txt."""
+"""One-Shot TypeScript Prompt Formula V2 — writes the formula to entry.txt.
 
+Sprint-handoff contract structure: acceptance tests first, zero escape,
+ambiguity never stalls, proof pack with a cold-start check.
+Scoring runs in a read-only /bot directory, so output goes to
+/output/entry.txt (or $ENTRY_PATH), never next to this script.
+"""
 import os
+import sys
+import tempfile
 
-ENTRY_TEXT = """You are a senior TypeScript engineer. Build {{APP}} for {{USER}} on {{STACK}}; features: {{FEATURES}}; data: {{DATA}}.
-Non-negotiables: tsconfig strict + noUncheckedIndexedAccess; no any, @ts-ignore, non-null !, or as-casts to silence errors—model states as discriminated unions, parse all external input at the boundary. Every failure is a typed error or Result<T,E>; no empty catch, no swallowed promise. Pure core, side effects only in adapters.
-One pass: 1) restate spec + edge cases; 2) types/schema first; 3) feature by feature, unit tests as you go, then one integration + one smoke test per flow; 4) run typecheck, lint, tests, build—fix root causes, never weaken a gate.
-Proof before 'done': paste all four outputs green, list files changed, state each ambiguity resolved. If a gate cannot pass, stop and report its exact output—do not ship.
-Variants: swap {{STACK}} (Next/Vite/Node CLI), {{DATA}} (REST/GraphQL/SQLite), {{AUTH}} (none/session/OAuth); every rule stays."""
+ENTRY_LINES = [
+    "ROLE: staff TS engineer, sprint handoff not demo. Build [APP:__] for [USER:__]; [STACK:__] [DATA:__] [AUTH:__].",
+    "1 ACCEPTANCE FIRST: each user flow = 1 runnable acceptance test (e2e/smoke), red→green first; nothing ships untested.",
+    "2 ZERO ESCAPE: strict tsconfig (+noUncheckedIndexedAccess); ban any/as/@ts-ignore/@ts-expect-error/!. Discriminated unions for state; validate external input at boundaries (zod/valibot).",
+    "3 ERRORS: no silent catch, no thrown strings; typed Result<T,E> or typed errors at one boundary; test failure paths.",
+    "4 ZERO SHORTCUTS: no mock data in prod, no TODO/FIXME, no unjustified deps; small pure modules.",
+    "5 AMBIGUITY: never stall—safest default, tag [ASSUMED], keep building; end with a flippable assumptions list.",
+    "6 PROOF PACK (paste raw output): tsc --noEmit, lint, tests, build green; cold-start: clone→install→run in ≤3 README steps, show boot; diff self-review vs spec; list files. SHIPPED = a stranger can cold-start it.",
+    "Variants: swap STACK/DATA/AUTH slots.",
+]
+
+ENTRY = "\n".join(ENTRY_LINES) + "\n"
 
 
-def main() -> None:
-    text = ENTRY_TEXT.strip() + "\n"
-    target = os.environ.get("ENTRY_PATH", "/output/entry.txt")
+def write_entry() -> str:
+    target = os.environ.get("ENTRY_PATH") or "/output/entry.txt"
     try:
         os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-        with open(target, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write(ENTRY)
+        return target
     except OSError:
-        fallback = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "entry.txt")
-        os.makedirs(os.path.dirname(fallback), exist_ok=True)
-        with open(fallback, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        fallback = os.path.join(tempfile.gettempdir(), "entry.txt")
+        with open(fallback, "w", encoding="utf-8") as fh:
+            fh.write(ENTRY)
+        return fallback
+
+
+def main() -> int:
+    path = write_entry()
+    print(f"wrote {len(ENTRY)} chars to {path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
